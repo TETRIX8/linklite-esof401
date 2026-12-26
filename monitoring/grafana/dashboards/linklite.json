@@ -184,8 +184,8 @@
     {
       "id": 4,
       "type": "stat",
-      "title": "Server error rate (1 min)",
-      "description": "Share of requests that ended with a 5xx status",
+      "title": "Server error rate",
+      "description": "Share of 5xx answers in the last minute",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"

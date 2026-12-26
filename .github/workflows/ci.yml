@@ -83,14 +83,14 @@ jobs:
           echo "::add-mask::$password"
           sed "s/^GRAFANA_PASSWORD=.*/GRAFANA_PASSWORD=$password/" .env.example > .env
           echo "GRAFANA_PASSWORD=$password" >> "$GITHUB_ENV"
-      - name: Start the whole system
-        run: docker compose up -d --build
-      - name: Generate traffic and prepare the browser
+      - name: Start the whole system and install the browser
         run: |
           (pip install -q playwright==1.65.2 && playwright install --with-deps chromium) > browser.log 2>&1 & browser=$!
-          curl --retry 30 --retry-delay 1 --retry-all-errors -fsS http://127.0.0.1:8000/health; echo
-          python scripts/traffic.py 75
+          docker compose up -d --build
           wait $browser || { cat browser.log; exit 1; }
+          curl --retry 30 --retry-delay 1 --retry-all-errors -fsS http://127.0.0.1:8000/health
+      - name: Generate traffic
+        run: python scripts/traffic.py 75
       - name: Check that metrics and logs arrived
         run: python scripts/verify.py
       - name: Take screenshots of the tools

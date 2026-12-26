@@ -11,11 +11,15 @@ ALPHABET = string.ascii_letters + string.digits
 def _connect() -> sqlite3.Connection:
     conn = sqlite3.connect(os.getenv("DB_PATH", "linklite.db"), timeout=5)
     conn.row_factory = sqlite3.Row
+    # With WAL, NORMAL does not wait for the disk on every click. A power cut may
+    # lose the last clicks, but it cannot damage the database.
+    conn.execute("PRAGMA synchronous = NORMAL")
     return conn
 
 
 def init() -> None:
     with closing(_connect()) as conn, conn:
+        conn.execute("PRAGMA journal_mode = WAL")
         conn.execute(
             """CREATE TABLE IF NOT EXISTS links (
                    code   TEXT PRIMARY KEY,

@@ -26,7 +26,7 @@ PAGES = {
     "app-home": ("http://127.0.0.1:8000/", 760),
     "prometheus-targets": ("http://127.0.0.1:9090/targets", 300),
     "prometheus-alerts": ("http://127.0.0.1:9090/alerts", 640),
-    "grafana-dashboard": (f"{GRAFANA}/d/linklite?theme=light&from=now-3m&to=now", 1060),
+    "grafana-dashboard": (f"{GRAFANA}/d/linklite?theme=light&from=now-3m&to=now", 960),
     "loki-filter-error": (explore('{service="linklite", level="error"}'), 1000),
     "loki-search-text": (explore('{service="linklite"} |= "unknown short code"'), 1000),
 }
@@ -39,6 +39,8 @@ with sync_playwright() as p:
         f"{GRAFANA}/login", data={"user": "admin", "password": os.environ["GRAFANA_PASSWORD"]}
     )
     assert login.ok, f"Grafana login failed: {login.status}"
+    # Close the side menu of Grafana, so the content gets the full width.
+    context.add_init_script("localStorage.setItem('grafana.navigation.docked', 'false')")
     tabs = {}
     for name, (url, height) in PAGES.items():  # open all pages first, they load in parallel
         tabs[name] = context.new_page()
