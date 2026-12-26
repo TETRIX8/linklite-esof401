@@ -14,37 +14,38 @@ def explore(query: str) -> str:
     pane = {
         "datasource": "loki",
         "queries": [{"refId": "A", "expr": query, "datasource": {"type": "loki", "uid": "loki"}}],
-        "range": {"from": "now-15m", "to": "now"},
+        "range": {"from": "now-5m", "to": "now"},
     }
     return f"{GRAFANA}/explore?" + urllib.parse.urlencode(
-        {"schemaVersion": 1, "orgId": 1, "panes": json.dumps({"a": pane})}
+        {"schemaVersion": 1, "orgId": 1, "theme": "light", "panes": json.dumps({"a": pane})}
     )
 
 
+# name: (address, height of the picture in pixels)
 PAGES = {
-    "app-home": "http://127.0.0.1:8000/",
-    "prometheus-targets": "http://127.0.0.1:9090/targets",
-    "prometheus-alerts": "http://127.0.0.1:9090/alerts",
-    "grafana-dashboard": f"{GRAFANA}/d/linklite?kiosk&from=now-5m&to=now",
-    "loki-filter-error": explore('{service="linklite", level="error"}'),
-    "loki-search-text": explore('{service="linklite"} |= "unknown short code"'),
+    "app-home": ("http://127.0.0.1:8000/", 760),
+    "prometheus-targets": ("http://127.0.0.1:9090/targets", 300),
+    "prometheus-alerts": ("http://127.0.0.1:9090/alerts", 640),
+    "grafana-dashboard": (f"{GRAFANA}/d/linklite?theme=light&from=now-3m&to=now", 1060),
+    "loki-filter-error": (explore('{service="linklite", level="error"}'), 1000),
+    "loki-search-text": (explore('{service="linklite"} |= "unknown short code"'), 1000),
 }
 
 OUT.mkdir(exist_ok=True)
 with sync_playwright() as p:
     browser = p.chromium.launch()
-    context = browser.new_context(
-        viewport={"width": 1440, "height": 1000}, device_scale_factor=2, color_scheme="light"
-    )
+    context = browser.new_context(device_scale_factor=2, color_scheme="light")
     login = context.request.post(
         f"{GRAFANA}/login", data={"user": "admin", "password": os.environ["GRAFANA_PASSWORD"]}
     )
     assert login.ok, f"Grafana login failed: {login.status}"
     tabs = {}
-    for name, url in PAGES.items():  # open all the pages first, so they load in parallel
+    for name, (url, height) in PAGES.items():  # open all pages first, they load in parallel
         tabs[name] = context.new_page()
+        tabs[name].set_viewport_size({"width": 1440, "height": height})
         tabs[name].goto(url, wait_until="commit")
     tabs["app-home"].wait_for_timeout(15_000)
+    tabs["prometheus-alerts"].get_by_text("HighServerErrorRate").first.click()  # show the rule
     for name, tab in tabs.items():
         tab.bring_to_front()
         tab.wait_for_timeout(1_000)

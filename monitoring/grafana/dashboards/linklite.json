@@ -352,7 +352,8 @@
       },
       "options": {
         "showTime": true,
-        "wrapLogMessage": true,
+        "wrapLogMessage": false,
+        "prettifyLogMessage": false,
         "sortOrder": "Descending",
         "enableLogDetails": true
       },
