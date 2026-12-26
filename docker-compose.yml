@@ -1,0 +1,68 @@
+name: linklite
+
+services:
+  # The application. Built from the Dockerfile in this folder.
+  app:
+    build: .
+    environment:
+      STUDENT_NAME: ${STUDENT_NAME:?Copy .env.example to .env first}
+      STUDENT_ID: ${STUDENT_ID:?Copy .env.example to .env first}
+    volumes:
+      - app-data:/data
+    ports:
+      - "127.0.0.1:8000:8000"
+    restart: unless-stopped
+
+  # Monitoring: collects the numbers from http://app:8000/metrics
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    volumes:
+      - ./monitoring/prometheus:/etc/prometheus:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Logging: stores the log lines
+  loki:
+    image: grafana/loki:3.7.11
+    command: ["-config.file=/etc/loki/loki.yml"]
+    volumes:
+      - ./logging/loki/loki.yml:/etc/loki/loki.yml:ro
+      - loki-data:/loki
+    restart: unless-stopped
+
+  # Logging: reads the container output and sends it to Loki
+  alloy:
+    image: grafana/alloy:v1.23.0
+    command: ["run", "--storage.path=/var/lib/alloy/data", "/etc/alloy/config.alloy"]
+    volumes:
+      - ./logging/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      - loki
+    restart: unless-stopped
+
+  # Dashboards: shows metrics from Prometheus and logs from Loki
+  grafana:
+    image: grafana/grafana:13.4.1
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?Copy .env.example to .env first}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - prometheus
+      - loki
+    restart: unless-stopped
+
+volumes:
+  app-data:
+  prometheus-data:
+  loki-data:

@@ -1,0 +1,12 @@
+global:
+  scrape_interval: 5s      # how often the metrics are collected
+  evaluation_interval: 5s  # how often the alert rules are checked
+
+rule_files:
+  - alerts.yml
+
+scrape_configs:
+  - job_name: linklite
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["app:8000"]  # the Compose service name, not localhost

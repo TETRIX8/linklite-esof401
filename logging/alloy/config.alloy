@@ -1,0 +1,35 @@
+// 1. Find the running containers of this Compose project.
+discovery.docker "containers" {
+  host = "unix:///var/run/docker.sock"
+  filter {
+    name   = "label"
+    values = ["com.docker.compose.project=linklite", "com.docker.compose.service=app"]
+  }
+}
+
+// 2. Read their output and add the label service="linklite".
+loki.source.docker "app" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.docker.containers.targets
+  labels     = { service = "linklite" }
+  forward_to = [loki.process.json.receiver]
+}
+
+// 3. Take "level" out of the JSON line and turn it into a label,
+//    so that logs can be filtered with {level="error"}.
+loki.process "json" {
+  stage.json {
+    expressions = { level = "level" }
+  }
+  stage.labels {
+    values = { level = "" }
+  }
+  forward_to = [loki.write.default.receiver]
+}
+
+// 4. Send everything to Loki.
+loki.write "default" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
