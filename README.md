@@ -4,7 +4,7 @@
 
 LinkLite is a small URL shortener written in Python (FastAPI + SQLite). The application is simple on purpose: the project shows how to **package, deploy and observe** it.
 
-**Student:** Name Surname · **Student ID:** 00000000000 · **Course:** ESOF401 Software Deployment and Maintenance, İstanbul Nişantaşı University
+**Student:** Salim Fatih · **Student ID:** 20222022737 · **Course:** ESOF401 Software Deployment and Maintenance, İstanbul Nişantaşı University
 
 | Phase | Tool | Configuration |
 |---|---|---|
