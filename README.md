@@ -1,4 +1,8 @@
-# LinkLite – ESOF401 Final Assignment
+# LinkLite
+
+Сокращатель ссылок для учебного задания ESOF401. На примере небольшого сервиса показаны упаковка, развёртывание и мониторинг.
+
+`#fastapi` `#sqlite` `#мониторинг`
 
 [![CI/CD](https://github.com/TETRIX8/linklite-esof401/actions/workflows/ci.yml/badge.svg)](https://github.com/TETRIX8/linklite-esof401/actions/workflows/ci.yml)
 
